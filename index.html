@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Magma Astrolabe</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <div id="viewport-frame">
+      <canvas id="game-canvas" width="1280" height="720" aria-label="Magma Astrolabe Game Canvas"></canvas>
+
+      <!-- In-Game HUD Bar (visible during PLAYING / ASTROLABE_ACTIVE / PAUSED) -->
+      <div id="hud-overlay" class="overlay-layer hidden" aria-hidden="true">
+        <div class="hud-top-bar">
+          <div class="hud-left-cluster">
+            <div class="hud-badge">
+              <span id="hud-chamber-label" class="hud-label">CHAMBER I</span>
+              <span id="hud-chamber-title" class="hud-title">The Sleeping Observatory</span>
+            </div>
+            <div class="hud-badge hud-clues-badge">
+              <span class="hud-label">STAR MONOLITHS</span>
+              <span id="hud-clue-count" class="hud-title">0 / 3 Clues Read</span>
+            </div>
+            <div id="hud-timer-badge" class="hud-badge hud-timer-badge">
+              <span class="hud-label">DAWN IN</span>
+              <span id="hud-timer-value" class="hud-title hud-mono">04:00</span>
+            </div>
+            <div class="hud-badge hud-integrity-badge">
+              <span class="hud-label">INTEGRITY</span>
+              <div id="hud-integrity-pips" class="integrity-pips" aria-label="Player Integrity">
+                <span class="integrity-pip active"></span>
+                <span class="integrity-pip active"></span>
+                <span class="integrity-pip active"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-actions">
+            <button id="btn-hud-audio" class="hud-btn" type="button" title="Toggle Audio (M)">Sound: On</button>
+            <button id="btn-hud-controls" class="hud-btn" type="button" title="Controls (C)">Controls</button>
+            <button id="btn-hud-restart" class="hud-btn" type="button" title="Restart (R)">Restart</button>
+            <button id="btn-hud-pause" class="hud-btn" type="button" title="Pause (P / Esc)">Pause</button>
+          </div>
+        </div>
+
+        <div id="hud-objective-bar" class="hud-objective-bar">
+          <span class="hud-label">OBJECTIVE</span>
+          <span id="hud-objective-text" class="hud-objective-text"></span>
+        </div>
+
+        <!-- Contextual Inspection Toast (shown when reading Star Monoliths) -->
+        <div id="inspect-banner" class="inspect-banner hidden" role="status">
+          <div class="inspect-header">
+            <span id="inspect-tag" class="inspect-tag">STAR-BEARING MONOLITH</span>
+            <button id="btn-inspect-close" class="inspect-close" type="button" aria-label="Close inspection">&times;</button>
+          </div>
+          <h3 id="inspect-title" class="inspect-title"></h3>
+          <p id="inspect-body" class="inspect-body"></p>
+        </div>
+      </div>
+
+      <!-- Main Menu Overlay -->
+      <div id="menu-overlay" class="screen-overlay">
+        <div class="modal-card menu-card">
+          <div class="emblem-ring" aria-hidden="true">
+            <span class="emblem-core"></span>
+          </div>
+          <p class="eyebrow">SUBTERRANEAN VOLCANIC OBSERVATORY</p>
+          <h1 class="game-title">MAGMA ASTROLABE</h1>
+          <p class="game-subtitle">
+            Navigate ten subterranean chambers, evade volcanic vents beneath sweeping shadows,
+            and triangulate ancient bronze astrolabes before dawn breaks.
+          </p>
+          <div class="menu-buttons">
+            <button id="btn-start-game" class="primary-btn" type="button">Play Chamber 1</button>
+            <button id="btn-level-select" class="secondary-btn" type="button">Select Chamber (1–10)</button>
+            <button id="btn-open-controls" class="secondary-btn" type="button">Controls &amp; Field Guide</button>
+          </div>
+          <div class="menu-footer">
+            <span>WASD / Arrows to Move</span>
+            <span>&bull;</span>
+            <span>E / Click to Interact</span>
+            <span>&bull;</span>
+            <span>Drag Rings or A/D to Align</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2x5 Level Selection Overlay -->
+      <div id="level-select-overlay" class="screen-overlay hidden" aria-hidden="true">
+        <div class="modal-card level-select-card">
+          <div class="level-select-header">
+            <div>
+              <p class="eyebrow">OBSERVATORY CAMPAIGN · 10 CHAMBERS</p>
+              <h2 class="modal-title level-select-title">Select Chamber</h2>
+            </div>
+            <div id="campaign-progress-pill" class="campaign-pill">0 / 10 Cleared</div>
+          </div>
+
+          <div id="level-grid" class="level-grid" role="list"></div>
+
+          <p id="level-select-notice" class="level-select-notice hidden" role="status"></p>
+
+          <div class="level-select-actions">
+            <button id="btn-reset-progress" class="ghost-btn compact-btn" type="button">Reset Progress</button>
+            <button id="btn-level-select-back" class="secondary-btn compact-btn" type="button">Back</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="pause-overlay" class="screen-overlay hidden" aria-hidden="true">
+        <div class="modal-card compact-card">
+          <p class="eyebrow">EXPEDITION PAUSED</p>
+          <h2 class="modal-title">The Observatory Waits</h2>
+          <div class="menu-buttons">
+            <button id="btn-resume" class="primary-btn" type="button">Resume</button>
+            <button id="btn-pause-restart" class="secondary-btn" type="button">Restart Chamber</button>
+            <button id="btn-pause-levels" class="secondary-btn" type="button">Select Chamber</button>
+            <button id="btn-pause-controls" class="secondary-btn" type="button">Controls &amp; Field Guide</button>
+            <button id="btn-quit-menu" class="ghost-btn" type="button">Return to Title</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Complete Overlay (Levels 1-9) -->
+      <div id="complete-overlay" class="screen-overlay hidden" aria-hidden="true">
+        <div class="modal-card compact-card complete-card">
+          <p class="eyebrow complete-eyebrow">ZENITH GATE UNSEALED</p>
+          <h2 id="complete-title" class="modal-title">Chamber I Complete</h2>
+          <p id="complete-summary" class="game-subtitle">
+            All star bearings converged cleanly before dawn.
+          </p>
+          <p id="complete-notice" class="level-select-notice hidden" role="status"></p>
+          <div class="menu-buttons">
+            <button id="btn-complete-next" class="primary-btn" type="button">Next Chamber</button>
+            <button id="btn-complete-replay" class="secondary-btn" type="button">Replay Chamber</button>
+            <button id="btn-complete-levels" class="secondary-btn" type="button">Select Chamber</button>
+            <button id="btn-complete-menu" class="ghost-btn" type="button">Return to Title</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Defeat Overlay -->
+      <div id="defeat-overlay" class="screen-overlay hidden" aria-hidden="true">
+        <div class="modal-card compact-card defeat-card">
+          <p class="eyebrow defeat-eyebrow">EXPEDITION LOST</p>
+          <h2 id="defeat-title" class="modal-title">Dawn Has Broken</h2>
+          <p id="defeat-summary" class="game-subtitle">
+            The volcanic mechanisms sealed before triangulation could complete.
+          </p>
+          <div class="menu-buttons">
+            <button id="btn-defeat-retry" class="primary-btn" type="button">Retry Chamber (R)</button>
+            <button id="btn-defeat-levels" class="secondary-btn" type="button">Select Chamber</button>
+            <button id="btn-defeat-menu" class="ghost-btn" type="button">Return to Title</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Final Campaign Victory Overlay (Level 10) -->
+      <div id="victory-overlay" class="screen-overlay hidden" aria-hidden="true">
+        <div class="modal-card compact-card victory-card">
+          <div class="emblem-ring" aria-hidden="true">
+            <span class="emblem-core"></span>
+          </div>
+          <p class="eyebrow complete-eyebrow">THE FINAL DAWN CONQUERED</p>
+          <h2 class="modal-title">Master of the Observatory</h2>
+          <p id="victory-summary" class="game-subtitle">
+            Every basalt-crust astrolabe across all ten volcanic chambers resonates in celestial harmony.
+          </p>
+          <div class="menu-buttons">
+            <button id="btn-victory-replay" class="primary-btn" type="button">Replay Final Chamber</button>
+            <button id="btn-victory-levels" class="secondary-btn" type="button">Select Chamber</button>
+            <button id="btn-victory-menu" class="ghost-btn" type="button">Return to Title</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls & Field Guide Modal -->
+      <div id="controls-overlay" class="screen-overlay hidden" aria-hidden="true">
+        <div class="modal-card guide-card">
+          <p class="eyebrow">NAVIGATOR'S COMPENDIUM</p>
+          <h2 class="modal-title">Controls &amp; Field Guide</h2>
+          <div class="guide-grid">
+            <div class="guide-item">
+              <span class="key-cap">W A S D</span> / <span class="key-cap">Arrows</span>
+              <p>Move across basalt bridges and evade erupting vents.</p>
+            </div>
+            <div class="guide-item">
+              <span class="key-cap">E</span> / <span class="key-cap">Space</span> / <span class="key-cap">Click</span>
+              <p>Read Star Monoliths or operate nearby Astrolabe Pedestals.</p>
+            </div>
+            <div class="guide-item">
+              <span class="key-cap">Drag Ring</span> / <span class="key-cap">Scroll</span> / <span class="key-cap">A D</span>
+              <p>Rotate rings 0°–359°. Use <span class="key-cap">1 2 3</span> to switch rings and <span class="key-cap">Enter</span> to Engage.</p>
+            </div>
+            <div class="guide-item">
+              <span class="key-cap">P</span> / <span class="key-cap">Esc</span> / <span class="key-cap">R</span>
+              <p>Exit Astrolabe, Pause expedition, or Restart current chamber.</p>
+            </div>
+          </div>
+          <p class="guide-note">
+            Watch basalt vents for orange cracking warnings before they erupt. Complete calibration before the Dawn timer reaches 00:00.
+          </p>
+          <button id="btn-close-controls" class="primary-btn" type="button">Back</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
